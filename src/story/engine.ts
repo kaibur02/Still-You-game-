@@ -107,6 +107,23 @@ export function inspectClue(state: GameState, clueId: string): GameState {
   };
 }
 
+export function exitClueFocus(state: GameState): GameState {
+  const node = getCurrentNode(state);
+  if (node.kind !== 'dialogue' || !node.focusClueId) return state;
+
+  const hotspot = CLUE_HOTSPOTS[node.focusClueId];
+  if (!hotspot) return state;
+
+  const returnNode = STORY_NODE_MAP[hotspot.returnExploreNodeId];
+  if (!returnNode) return state;
+
+  return {
+    ...state,
+    currentNodeId: returnNode.id,
+    activeFlashback: null,
+  };
+}
+
 export function getExploreProgress(
   state: GameState,
   node: ExploreNode

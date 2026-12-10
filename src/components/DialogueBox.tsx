@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ambientAudio } from '../audio/ambientAudio';
+import { findSfxTriggerCharIndex } from '../story/camera';
 import type { ChoiceNode, DialogueNode, ExploreNode } from '../story/types';
 
 interface DialogueBoxProps {
@@ -22,16 +23,41 @@ export function DialogueBox({
 }: DialogueBoxProps) {
   const fullText = node.kind === 'dialogue' ? node.text : node.prompt;
   const [visibleChars, setVisibleChars] = useState(() => {
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
       return fullText.length;
     }
     return 0;
   });
   const handledSignalRef = useRef(advanceSignal);
+  const playedSfxRef = useRef<Set<number>>(new Set());
 
   const isComplete = visibleChars >= fullText.length;
 
-  // Smooth typewriter reveal with gentle pitch-varied ink tick every 3rd character
+  // Precompute word-synced sound effect trigger character indices
+  const sfxSchedule = useMemo(() => {
+    if (node.kind !== 'dialogue' || !node.sfxCues?.length) return [];
+    return node.sfxCues.map((cue, index) => ({
+      index,
+      id: cue.id,
+      triggerAt: findSfxTriggerCharIndex(fullText, cue.triggerWord),
+    }));
+  }, [node, fullText]);
+
+  // Fire any timed sound effects as the typewriter passes their matched word
+  useEffect(() => {
+    if (sfxSchedule.length === 0) return;
+    for (const item of sfxSchedule) {
+      if (visibleChars >= item.triggerAt && !playedSfxRef.current.has(item.index)) {
+        playedSfxRef.current.add(item.index);
+        ambientAudio.playSfx(item.id);
+      }
+    }
+  }, [visibleChars, sfxSchedule]);
+
+  // Smooth typewriter reveal with gentle felt-paper tick every 3rd character
   useEffect(() => {
     if (visibleChars >= fullText.length) return;
 
@@ -90,7 +116,7 @@ export function DialogueBox({
         <div className="mx-auto flex w-full max-w-4xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <p className="font-mono-meta text-[12px] tracking-wide text-[#A8A29E]">
-              Examine the room · {found}/{total} clues noticed
+              Search the room · {found}/{total} traces found
             </p>
             <p className="mt-1 font-body text-[15px] leading-relaxed text-[#F6F3EE] [text-wrap:pretty] sm:text-[16px]">
               {fullText.slice(0, visibleChars)}
@@ -112,7 +138,7 @@ export function DialogueBox({
           >
             {canProceed
               ? `${node.proceedLabel} →`
-              : `Inspect at least ${node.minCluesToProceed} clues`}
+              : `Find at least ${node.minCluesToProceed} ${node.minCluesToProceed === 1 ? 'trace' : 'traces'}`}
           </button>
         </div>
       </section>
@@ -190,7 +216,10 @@ export function DialogueBox({
           >
             <span>{fullText.slice(0, visibleChars)}</span>
             {!isComplete && (
-              <span aria-hidden="true" className="animate-caret ml-0.5 inline-block h-[1em] w-[1.5px] bg-[#B91C22] align-text-bottom" />
+              <span
+                aria-hidden="true"
+                className="animate-caret ml-0.5 inline-block h-[1em] w-[1.5px] bg-[#B91C22] align-text-bottom"
+              />
             )}
           </p>
         </div>

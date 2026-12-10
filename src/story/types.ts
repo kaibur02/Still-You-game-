@@ -4,11 +4,50 @@ export type SceneId =
   | 'title'
   | 'kitchen'
   | 'hallway'
+  | 'bedroom'
+  | 'porch'
   | 'greenhouse'
+  | 'overpass'
   | 'memory_red'
+  | 'pier'
+  | 'hospital'
   | 'ending_dawn';
 
-export type AudioMood = 'title' | 'kitchen' | 'hallway' | 'greenhouse' | 'memory_red' | 'dawn';
+export type AudioMood =
+  | 'title'
+  | 'kitchen'
+  | 'hallway'
+  | 'bedroom'
+  | 'porch'
+  | 'greenhouse'
+  | 'memory_red'
+  | 'pier'
+  | 'hospital'
+  | 'dawn';
+
+export type SoundEffectId =
+  | 'chair_scrape'
+  | 'door_latch'
+  | 'floorboard_creak'
+  | 'water_pour'
+  | 'tape_click'
+  | 'tape_beep'
+  | 'watch_tick'
+  | 'wardrobe_creak'
+  | 'porch_rain_step'
+  | 'rain_glass'
+  | 'pot_shatter'
+  | 'thunder_strike'
+  | 'brakes_screech'
+  | 'hospital_monitor'
+  | 'heartbeat'
+  | 'curtain_breeze';
+
+export interface SoundEffectCue {
+  id: SoundEffectId;
+  /** Optional word/phrase in the dialogue text where the sound triggers as typewriter reaches it */
+  triggerWord?: string;
+}
 
 export type EmotionalTone = 'holding' | 'speaking' | 'quiet';
 
@@ -31,6 +70,8 @@ export interface ClueHotspot {
   description: string;
   /** Node ID triggered when player inspects this hotspot */
   inspectNodeId: string;
+  /** Explore node to return to if the player exits clue focus early */
+  returnExploreNodeId: string;
   /** Symbolic clue summary stored in the Memory Archive */
   archiveSummary: string;
   symbolTag: string;
@@ -63,6 +104,10 @@ export interface DialogueNode {
   text: string;
   italic?: boolean;
   crimsonEmphasis?: boolean;
+  /** When set, camera zooms directly into this clue/object in close-up focus */
+  focusClueId?: string;
+  /** Timed sound effects synchronized to specific words or node entry */
+  sfxCues?: SoundEffectCue[];
   flashback?: FlashbackCue;
   nextNodeId: string;
 }
@@ -78,6 +123,7 @@ export interface ExploreNode {
   hotspotIds: string[];
   minCluesToProceed: number;
   proceedLabel: string;
+  proceedSfx?: SoundEffectId;
   nextNodeId: string;
 }
 

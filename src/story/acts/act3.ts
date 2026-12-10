@@ -8,6 +8,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    sfxCues: [{ id: 'door_latch', triggerWord: 'rusted shriek' }],
     text: 'The glasshouse latch gives with a rusted shriek. Inside, the air smells of wet clay, iron, and dead leaves.',
     nextNodeId: 'act3_intro_2',
   },
@@ -60,14 +61,14 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
-    prompt: 'Inspect the greenhouse bench and the rain-streaked glass.',
+    prompt: 'Search the greenhouse bench and the rain-streaked glass.',
     hotspotIds: ['clue_panes', 'clue_poppy', 'clue_sketchbook'],
     minCluesToProceed: 2,
     proceedLabel: 'Face what waits beneath the rain',
     nextNodeId: 'act3_post_explore_1',
   },
 
-  // --- Clue 7: Rain-Streaked Panes ---
+  // --- Clue 9: Rain-Streaked Panes (Zoomed Focus + Shatter SFX) ---
   {
     id: 'act3_clue_panes_1',
     kind: 'dialogue',
@@ -75,7 +76,9 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_panes',
     speaker: 'The Iron Glass',
+    sfxCues: [{ id: 'rain_glass', triggerWord: 'shivering glass' }],
     text: 'I lay my bare palm flat against the shivering glass. Cold bites straight through my skin into my wrist.',
     nextNodeId: 'act3_clue_panes_2',
   },
@@ -86,6 +89,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_panes',
     text: 'Raindrops race down the pane in crooked lines, catching a sudden glare of white light from beyond the trees—though there is no road behind our house.',
     nextNodeId: 'act3_clue_panes_3',
   },
@@ -96,6 +100,11 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_panes',
+    sfxCues: [
+      { id: 'brakes_screech', triggerWord: 'Glass explodes' },
+      { id: 'pot_shatter', triggerWord: 'clay pot' },
+    ],
     flashback: {
       id: 'fb_rain',
       whisper: 'Two white beams slicing black asphalt.',
@@ -113,12 +122,14 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_panes',
+    sfxCues: [{ id: 'heartbeat', triggerWord: 'pulse hammers' }],
     italic: true,
     text: 'The shards lie motionless at my feet. My pulse hammers in my ears like sirens a block away.',
     nextNodeId: 'act3_explore',
   },
 
-  // --- Clue 8: Crimson Poppy ---
+  // --- Clue 10: Crimson Poppy (Zoomed Focus) ---
   {
     id: 'act3_clue_poppy_1',
     kind: 'dialogue',
@@ -126,6 +137,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_poppy',
     speaker: 'The Potting Bench',
     text: 'Its petals are paper-thin, ruffled like red silk pressed between the pages of an old novel. The stem is freshly cut.',
     nextNodeId: 'act3_clue_poppy_2',
@@ -137,6 +149,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_poppy',
     text: 'Everything else in here died months ago—dried black stems curling into bone. Only this poppy still holds color.',
     nextNodeId: 'act3_clue_poppy_3',
   },
@@ -147,6 +160,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_poppy',
     flashback: {
       id: 'fb_poppy',
       whisper: '“Promise you’ll water the poppies when October turns cold, Julian?”',
@@ -164,6 +178,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_poppy',
     text: 'My own name drops through the silence like a stone into deep water. I grip the edge of the bench until my knuckles turn white.',
     nextNodeId: 'act3_clue_poppy_5',
   },
@@ -174,12 +189,13 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_poppy',
     italic: true,
     text: 'She said my name the way people speak when they believe they have forty more autumns left.',
     nextNodeId: 'act3_explore',
   },
 
-  // --- Clue 9: Sketchbook & Brass Key ---
+  // --- Clue 11: Sketchbook & Brass Key (Zoomed Focus) ---
   {
     id: 'act3_clue_sketchbook_1',
     kind: 'dialogue',
@@ -187,6 +203,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_sketchbook',
     speaker: 'The Sketchbook',
     text: 'Thick cotton pages, warped slightly by damp air. Resting across the right margin is a small brass key tied with the exact same crimson thread from the kitchen mug.',
     nextNodeId: 'act3_clue_sketchbook_2',
@@ -198,6 +215,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_sketchbook',
     text: 'I turn the pages slowly. Charcoal sketches of ordinary miracles: my shoes left crooked by the door; steam curling off two mugs; rain dripping from the eaves.',
     nextNodeId: 'act3_clue_sketchbook_3',
   },
@@ -208,6 +226,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_sketchbook',
     text: 'The final page is half-torn, yet the lower corner survives. In quick, affectionate cursive—slanted the way someone writes in bed before turning out the lamp—it reads:',
     nextNodeId: 'act3_clue_sketchbook_4',
   },
@@ -218,6 +237,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_sketchbook',
     crimsonEmphasis: true,
     flashback: {
       id: 'fb_sketchbook',
@@ -235,6 +255,7 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
+    focusClueId: 'clue_sketchbook',
     italic: true,
     text: 'A silver band lies tucked inside the spine of the book. My wedding ring. I took it off the night I stopped being able to look at my own hands.',
     nextNodeId: 'act3_explore',
@@ -321,7 +342,7 @@ export const ACT_3_NODES: StoryNode[] = [
     nextNodeId: 'act3_threshold_1',
   },
 
-  // Threshold Choice 4
+  // Threshold Choice 4 with timed thunderclap SFX
   {
     id: 'act3_threshold_1',
     kind: 'dialogue',
@@ -329,7 +350,8 @@ export const ACT_3_NODES: StoryNode[] = [
     actTitle: 'Act III · The Greenhouse in the Rain',
     scene: 'greenhouse',
     mood: 'greenhouse',
-    text: 'A thunderclap rolls low over the roof, and all at once the pale fog outside turns pitch black.',
+    sfxCues: [{ id: 'thunder_strike', triggerWord: 'thunderclap' }],
+    text: 'A thunderclap rolls low over the glass roof, and all at once the pale fog outside turns pitch black.',
     nextNodeId: 'act3_threshold_2',
   },
   {

@@ -16,6 +16,7 @@ import {
   createInitialGameState,
   deserializeArchive,
   deserializeSave,
+  exitClueFocus,
   getCurrentNode,
   getExploreProgress,
   getStoryStats,
@@ -180,8 +181,18 @@ export default function App() {
 
   const handleProceedExplore = useCallback(() => {
     ambientAudio.unlock();
-    ambientAudio.playChoiceConfirm();
+    const node = getCurrentNode(gameState);
+    if (node.kind === 'explore' && node.proceedSfx) {
+      ambientAudio.playSfx(node.proceedSfx);
+    } else {
+      ambientAudio.playChoiceConfirm();
+    }
     setGameState((prev) => proceedFromExplore(prev));
+  }, [gameState]);
+
+  const handleExitClueFocus = useCallback(() => {
+    ambientAudio.unlock();
+    setGameState((prev) => exitClueFocus(prev));
   }, []);
 
   const handleSelectChoice = useCallback((choiceId: string) => {
@@ -269,6 +280,12 @@ export default function App() {
         return;
       }
 
+      if (key === 'Backspace' && currentNode.kind === 'dialogue' && currentNode.focusClueId && currentNode.id.includes('_clue_')) {
+        event.preventDefault();
+        handleExitClueFocus();
+        return;
+      }
+
       if (currentNode.kind === 'dialogue' && (key === ' ' || key === 'Enter')) {
         event.preventDefault();
         ambientAudio.unlock();
@@ -295,6 +312,7 @@ export default function App() {
     handleStartNew,
     handleToggleMute,
     handleSelectChoice,
+    handleExitClueFocus,
   ]);
 
   // --- TITLE SCREEN ---
@@ -347,6 +365,11 @@ export default function App() {
   const exploreProgress = exploreNode
     ? getExploreProgress(gameState, exploreNode)
     : undefined;
+  const focusClueId =
+    currentNode.kind === 'dialogue' ? currentNode.focusClueId ?? null : null;
+  const canExitFocus = Boolean(
+    focusClueId && currentNode.kind === 'dialogue' && currentNode.id.includes('_clue_')
+  );
 
   return (
     <main
@@ -366,10 +389,13 @@ export default function App() {
       <SceneStage
         scene={currentNode.scene}
         exploreNode={exploreNode}
+        focusClueId={focusClueId}
+        canExitFocus={canExitFocus}
         discoveredClues={gameState.discoveredClues}
         activeFlashback={gameState.activeFlashback}
         paused={screen === 'paused'}
         onInspectClue={handleInspectClue}
+        onExitClueFocus={handleExitClueFocus}
       />
 
       {currentNode.kind === 'reconstruct' ? (

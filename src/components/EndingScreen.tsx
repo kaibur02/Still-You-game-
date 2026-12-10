@@ -30,11 +30,14 @@ export function EndingScreen({
         <SceneStage
           scene={ending.scene}
           exploreNode={null}
+          focusClueId={null}
+          canExitFocus={false}
           discoveredClues={[]}
           activeFlashback={null}
           paused={false}
           visualFilter={ending.visualFilter}
           onInspectClue={() => {}}
+          onExitClueFocus={() => {}}
         />
       </div>
 

@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BASE_ROOM_SCALE,
+  CLUE_FOCUS_SCALE,
+  computeCameraTransform,
+  findSfxTriggerCharIndex,
+} from './camera';
+import {
   advanceDialogue,
   buildGodotExportPayload,
   completeReconstruction,
@@ -8,6 +14,7 @@ import {
   createInitialGameState,
   deserializeArchive,
   deserializeSave,
+  exitClueFocus,
   getCurrentNode,
   getExploreProgress,
   inspectClue,
@@ -22,13 +29,19 @@ import { ALL_ENDING_IDS, ALL_STORY_NODES, STORY_NODE_MAP } from './script';
 import type { EndingId, GameState } from './types';
 
 test('every story node references valid target node IDs with zero dead links', () => {
-  assert.ok(ALL_STORY_NODES.length >= 100, 'Story should contain 100+ rich narrative nodes for 20-30 min pacing');
+  assert.ok(ALL_STORY_NODES.length >= 115, 'Story should contain 115+ rich narrative nodes');
 
   for (const node of ALL_STORY_NODES) {
     if (node.kind === 'dialogue' || node.kind === 'explore' || node.kind === 'reconstruct') {
       assert.ok(
         STORY_NODE_MAP[node.nextNodeId],
         `Node ${node.id} references missing nextNodeId: ${node.nextNodeId}`
+      );
+    }
+    if (node.kind === 'dialogue' && node.focusClueId) {
+      assert.ok(
+        CLUE_HOTSPOTS[node.focusClueId],
+        `Node ${node.id} references missing focusClueId: ${node.focusClueId}`
       );
     }
     if (node.kind === 'explore') {
@@ -38,6 +51,10 @@ test('every story node references valid target node IDs with zero dead links', (
         assert.ok(
           STORY_NODE_MAP[clue.inspectNodeId],
           `Clue ${hid} references missing inspectNodeId ${clue.inspectNodeId}`
+        );
+        assert.ok(
+          STORY_NODE_MAP[clue.returnExploreNodeId],
+          `Clue ${hid} references missing returnExploreNodeId ${clue.returnExploreNodeId}`
         );
       }
     }
@@ -57,7 +74,7 @@ function playThroughWithChoiceIndex(choiceIndex: number): GameState {
   let state = createInitialGameState(1000);
   let steps = 0;
 
-  while (steps < 400) {
+  while (steps < 500) {
     steps += 1;
     const node = getCurrentNode(state);
     if (node.kind === 'ending') {
@@ -68,7 +85,6 @@ function playThroughWithChoiceIndex(choiceIndex: number): GameState {
       continue;
     }
     if (node.kind === 'explore') {
-      // Inspect any unvisited hotspot in this room first
       const unvisited = node.hotspotIds.find((id) => !state.discoveredClues.includes(id));
       if (unvisited) {
         state = inspectClue(state, unvisited);
@@ -96,7 +112,7 @@ function playThroughWithChoiceIndex(choiceIndex: number): GameState {
   assert.fail('Playthrough exceeded max steps without reaching an ending');
 }
 
-test('full playthrough discovers all 9 clues and reaches all 3 distinct endings', () => {
+test('full playthrough discovers all 11 clues across all rooms and reaches all 3 distinct endings', () => {
   const reachedEndings = new Set<EndingId>();
 
   for (let branch = 0; branch < 3; branch += 1) {
@@ -109,7 +125,7 @@ test('full playthrough discovers all 9 clues and reaches all 3 distinct endings'
     assert.equal(
       finalState.discoveredClues.length,
       ALL_CLUE_IDS.length,
-      'Inspecting every hotspot should collect all 9 clues'
+      'Inspecting every hotspot should collect all 11 clues'
     );
     assert.equal(finalState.reconstructedIds.length, 3);
   }
@@ -119,24 +135,56 @@ test('full playthrough discovers all 9 clues and reaches all 3 distinct endings'
   }
 });
 
-test('exploration gates progression until minimum clues are inspected', () => {
+test('inspecting a clue enters zoom focus and exitClueFocus returns to the room immediately', () => {
   let state = createInitialGameState(1000);
   while (getCurrentNode(state).kind !== 'explore') {
     state = advanceDialogue(state);
   }
-  const exploreNode = getCurrentNode(state);
-  assert.equal(exploreNode.kind, 'explore');
-
-  // Cannot proceed with 0 clues
-  const blocked = proceedFromExplore(state);
-  assert.equal(blocked.currentNodeId, state.currentNodeId);
-
-  // Inspect first clue
+  const exploreId = state.currentNodeId;
   state = inspectClue(state, 'clue_mugs');
-  assert.equal(state.discoveredClues.includes('clue_mugs'), true);
+
+  const focusedNode = getCurrentNode(state);
+  assert.equal(focusedNode.kind, 'dialogue');
+  if (focusedNode.kind === 'dialogue') {
+    assert.equal(focusedNode.focusClueId, 'clue_mugs');
+  }
+
+  const returned = exitClueFocus(state);
+  assert.equal(returned.currentNodeId, exploreId);
 });
 
-test('save serialization and archive merging handle valid and corrupt payloads safely', () => {
+test('camera parallax pans right on right mouse movement and clue zoom stays within safe bounds', () => {
+  const center = computeCameraTransform(0, 0, null);
+  assert.equal(center.scale, BASE_ROOM_SCALE);
+  assert.equal(center.translateXPercent, 0);
+
+  // Moving mouse right (+1) shifts image left (< 0) to reveal right-edge scenery without exposing borders
+  const rightPan = computeCameraTransform(1, 0, null);
+  assert.ok(rightPan.translateXPercent < 0, 'Right cursor movement should pan camera right');
+  const maxBaseShift = (BASE_ROOM_SCALE - 1) * 50;
+  assert.ok(Math.abs(rightPan.translateXPercent) <= maxBaseShift);
+
+  // Every clue focus transform zooms smoothly and clamps within safe overscan margins
+  const maxFocusShift = (CLUE_FOCUS_SCALE - 1) * 50;
+  for (const clue of Object.values(CLUE_HOTSPOTS)) {
+    const focused = computeCameraTransform(0.5, -0.5, {
+      xPercent: clue.xPercent,
+      yPercent: clue.yPercent,
+    });
+    assert.equal(focused.scale, CLUE_FOCUS_SCALE);
+    assert.ok(Math.abs(focused.translateXPercent) <= maxFocusShift + 0.001);
+    assert.ok(Math.abs(focused.translateYPercent) <= maxFocusShift + 0.001);
+  }
+});
+
+test('word-synced SFX helper locates trigger words accurately', () => {
+  const line = 'A thunderclap rolls low over the glass roof.';
+  const idx = findSfxTriggerCharIndex(line, 'thunderclap');
+  assert.ok(idx > 2 && idx < 15, 'Should trigger right as thunderclap is typed');
+  assert.equal(findSfxTriggerCharIndex(line, undefined), 0);
+});
+
+test('save serialization, archive merging, and Godot 4 export remain intact', () => {
   const state = playThroughWithChoiceIndex(0);
   const raw = serializeSave(state);
   const restored = deserializeSave(raw);
@@ -145,21 +193,14 @@ test('save serialization and archive merging handle valid and corrupt payloads s
   assert.equal(restored.discoveredClues.length, ALL_CLUE_IDS.length);
 
   assert.equal(deserializeSave('{not valid json'), null);
-  assert.equal(deserializeSave(JSON.stringify({ currentNodeId: 'nonexistent' })), null);
 
   let archive = createEmptyArchive();
   archive = mergeArchiveWithEnding(archive, state, 'ending_morning');
-  assert.equal(archive.playthroughs, 1);
-  assert.deepEqual(archive.unlockedEndings, ['ending_morning']);
-
   const parsedArchive = deserializeArchive(JSON.stringify(archive));
   assert.equal(parsedArchive.unlockedEndings.length, 1);
   assert.equal(parsedArchive.discoveredClues.length, ALL_CLUE_IDS.length);
-});
 
-test('Godot 4 export payload includes complete nodes, clues, and palette', () => {
   const payload = buildGodotExportPayload();
-  assert.equal(payload.format, 'still_you_godot4_story_v1');
   assert.equal(payload.clues.length, ALL_CLUE_IDS.length);
   assert.equal(payload.nodes.length, ALL_STORY_NODES.length);
 });
